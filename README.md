@@ -21,13 +21,13 @@ Los seis recursos (`miembros`, `documentos`, `certificaciones`, `pagos`, `renova
 - Las contraseñas se guardan como hash (PBKDF2, el de ASP.NET Core Identity) y ninguna respuesta las incluye.
 - Todas las rutas exigen sesión, salvo el inicio de sesión, que admite cinco intentos por minuto.
 - La cadena de conexión no está en el repositorio.
-- Los errores de SQL Server no se muestran al cliente.
+- Los errores de SQL Server no se muestran al cliente, y un DNI repetido no queda escrito en el registro del servidor.
 
 ## Cómo ejecutarlo
 
 Requiere el SDK de .NET 8 y SQL Server 2016 SP1 o posterior.
 
-1. Crea la base de datos. El tercer archivo agrega datos ficticios y es opcional.
+1. Crea la base de datos. El tercer archivo agrega datos ficticios y es opcional. Si ya tienes una base llamada `DBColegioProfesional`, cambia antes el nombre en los tres archivos: el segundo reemplaza los procedimientos que se llamen igual.
 
    ```bash
    sqlcmd -S localhost -E -b -i BaseDatos/01-tablas.sql
@@ -56,10 +56,13 @@ Requiere el SDK de .NET 8 y SQL Server 2016 SP1 o posterior.
 python pruebas/probar.py http://localhost:5120 --sin-bd
 ```
 
+La prueba completa pasó en diciembre de 2026 con SQL Server 2022.
+
 ## Estructura
 
 - `BaseDatos/`: seis tablas y 32 procedimientos almacenados.
 - `Bd.cs`: ejecuta los procedimientos y convierte las filas en objetos.
+- `ErroresSql.cs`: convierte los conflictos de la base en respuestas 409.
 - `Controllers/CrudController.cs`: las cinco operaciones comunes. Cada recurso solo indica su nombre.
 - `Models/`: los campos de cada tabla y sus reglas de validación.
 

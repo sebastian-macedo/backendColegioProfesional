@@ -5,7 +5,6 @@ using backendColegioProfesional;
 using backendColegioProfesional.Models;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi.Models;
 
@@ -29,7 +28,7 @@ if (args is ["crear-admin", ..])
     return await CrearAdminAsync(bd, args);
 
 builder.Services.AddSingleton(bd);
-builder.Services.AddControllers();
+builder.Services.AddControllers(o => o.Filters.Add<ErroresSql>());
 
 builder.Services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme)
     .AddBearerToken(BearerTokenDefaults.AuthenticationScheme);
@@ -66,18 +65,9 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// Único punto donde los errores se convierten en respuestas; nunca se envían detalles de SQL.
-app.UseExceptionHandler(manejador => manejador.Run(async contexto =>
-{
-    var error = contexto.Features.Get<IExceptionHandlerFeature>()?.Error;
-    var (estado, mensaje) = error switch
-    {
-        SqlException { Number: 547 } => (409, "La operación incumple una relación entre registros."),
-        SqlException { Number: 2627 or 2601 } => (409, "Ya existe un registro con esos datos."),
-        _ => (500, "Error interno del servidor.")
-    };
-    await Results.Problem(title: mensaje, statusCode: estado).ExecuteAsync(contexto);
-}));
+// Cualquier otro error responde 500 sin detalles.
+app.UseExceptionHandler(manejador => manejador.Run(contexto =>
+    Results.Problem(title: "Error interno del servidor.", statusCode: 500).ExecuteAsync(contexto)));
 
 // Swagger va antes de la autorización para que no le afecte la política por defecto.
 if (app.Environment.IsDevelopment())
